@@ -1,9 +1,9 @@
 /* ==UserStyle==
 @name           Rosé Pine for Claude
 @description    Soho vibes for Claude
-@version        1.0.0
+@version        1.1.0
 @license        MIT
-@author         Julia Mertz (https://github.com/juliamertz)
+@author         Julia Mertz (https://github.com/juliamertz) / Ines WALLON (https://github.com/wallon-ines)
 @namespace      https://github.com/rose-pine/
 @homepageURL    https://github.com/rose-pine/userstyles
 @updateURL      https://github.com/rose-pine/userstyles/raw/main/styles/claude/rose-pine.user.less
@@ -12,14 +12,53 @@
 @var select lightVariant "Light Variant" ["main:Rosé Pine", "moon:Rosé Pine Moon", "dawn:Rosé Pine Dawn*"]
 @var select darkVariant "Dark Variant" ["main:Rosé Pine*", "moon:Rosé Pine Moon", "dawn:Rosé Pine Dawn"]
 @var select accentColor "Accent" ["love:Love", "gold:Gold", "rose:Rose*", "pine:Pine", "foam:Foam", "iris:Iris"]
+@var checkbox useCustomBg "Custom indigo backgrounds (dark mode only)" 1
+@var color sidebarBg "Sidebar background" #141426
+@var color mainBg "Main background" #1B1B3A
 ==/UserStyle== */
 @-moz-document domain("claude.ai") {
+	/*
+	 * Claude now themes everything through --cds-* design tokens that are
+	 * declared on every `.cds-root` element (the page, the sidebar frame,
+	 * portals/popovers...). The old --bg-000 / --text-100 variables no longer
+	 * exist, so we override the new tokens on the same elements.
+	 * Defaults use very specific selectors, hence the `!important` on the mixin call.
+	 */
+
+	/* Dark */
+	.cds-root[data-mode="dark"],
 	:root[data-mode="dark"] {
-		#rose-pine(@darkVariant);
+		#rose-pine(@darkVariant) !important;
+		.custom-surfaces() !important;
 	}
+
+	/* Light (and login page) */
+	.cds-root[data-mode="light"],
 	:root[data-mode="light"],
-	/* Login page */ [data-theme="claude"][data-mode="light"] {
-		#rose-pine(@lightVariant);
+	[data-theme="claude"][data-mode="light"] {
+		#rose-pine(@lightVariant) !important;
+	}
+
+	/* "System" mode follows the OS preference */
+	@media (prefers-color-scheme: dark) {
+		.cds-root[data-mode="system"],
+		.cds-root:not([data-mode]) {
+			#rose-pine(@darkVariant) !important;
+			.custom-surfaces() !important;
+		}
+	}
+	@media (prefers-color-scheme: light) {
+		.cds-root[data-mode="system"],
+		.cds-root:not([data-mode]) {
+			#rose-pine(@lightVariant) !important;
+		}
+	}
+
+	/* Custom indigo surfaces, only applied to the dark variant */
+	.custom-surfaces() when (@useCustomBg = 1) {
+		--cds-surface-0: @mainBg;
+		--cds-surface-1: @mainBg;
+		--cds-surface-sidebar: @sidebarBg;
 	}
 
 	#rose-pine(@variant) {
@@ -39,184 +78,137 @@
 		@highlightMed: @rose-pine[@@variant][@highlightMed];
 		@highlightHigh: @rose-pine[@@variant][@highlightHigh];
 		@accent-color: @rose-pine[@@variant][@@accentColor];
-		color-scheme: if(@variant = dawn, light, dark);
+		color-scheme: if(@variant =dawn, light, dark);
 
-		::selection {
-			background-color: fade(@accent-color, 30%);
-		}
+		/* Palette exposed for rules that cannot use the --cds-* tokens */
+		--rp-love: @love;
+		--rp-rose: @rose;
+		--rp-pine: @pine;
+		--rp-foam: @foam;
+		--rp-iris: @iris;
 
-		input,
-		textarea {
-			&::placeholder {
-				color: @subtle !important;
+		/* Surfaces */
+		--cds-surface-0: @base;
+		--cds-surface-1: @base;
+		--cds-surface-2: @surface;
+		--cds-surface-3: @overlay;
+		--cds-surface-popover: @overlay;
+		--cds-surface-sidebar: @surface;
+
+		/* Ink used by every derived border/wash/alpha token */
+		--cds-wash-ink: @text;
+		--cds-neutral-900: @text;
+		--cds-neutral-0: @base;
+
+		/* Text */
+		--cds-text-primary: @text;
+		--cds-text-secondary: @subtle;
+		--cds-text-placeholder: @muted;
+		--cds-text-button-disabled: fade(@text, 40%);
+		--cds-text-button-icon-disabled: fade(@text, 40%);
+		--cds-solid-muted: @muted;
+
+		/* Borders */
+		--cds-border: fade(@text, 4%);
+		--cds-border-line: fade(@text, 12%);
+		--cds-border-line-muted: fade(@text, 10%);
+
+		/* Neutral fills */
+		--cds-fill-primary: @text;
+		--cds-fill-primary-hover: darken(@text, 8%);
+		--cds-on-primary: @base;
+		--cds-fill-secondary: @highlightMed;
+		--cds-fill-disabled: fade(@text, 5%);
+		--cds-fill-card: fade(@text, 3%);
+		--cds-fill-ghost-hover: fade(@text, 7.5%);
+		--cds-fill-ghost-selected: fade(@text, 15%);
+		--cds-fill-button-ghost-hover: fade(@text, 7.5%);
+		--cds-bg-neutral-hover: fade(@text, 7.5%);
+
+		/* Accent (was blue) */
+		--cds-role-accent-250: @accent-color;
+		--cds-role-accent-300: @accent-color;
+		--cds-role-accent-450: @accent-color;
+		--cds-role-accent-600: @accent-color;
+		--cds-role-accent-700: @accent-color;
+		--cds-role-accent-fill: @accent-color;
+		--cds-role-accent-on: @base;
+		--cds-fill-accent: @accent-color;
+		--cds-text-accent: @accent-color;
+		--cds-on-accent: @base;
+		--cds-bg-accent: fade(@accent-color, 12%);
+		--cds-bg-accent-layer: fade(@accent-color, 6%);
+		--cds-bg-accent-halo: fade(@accent-color, 60%);
+
+		/* Brand (was clay orange) */
+		--cds-clay: @accent-color;
+		--cds-clay-emphasized: @accent-color;
+		--cds-fill-brand: @accent-color;
+		--cds-fill-brand-hover: @accent-color;
+
+		/* Danger */
+		--cds-role-danger-250: @love;
+		--cds-role-danger-300: @love;
+		--cds-role-danger-450: @love;
+		--cds-role-danger-600: @love;
+		--cds-role-danger-700: @love;
+		--cds-role-danger-fill: @love;
+		--cds-text-danger: @love;
+
+		/* Pro / Max plans */
+		--cds-role-pro-300: @iris;
+		--cds-role-pro-600: @iris;
+		--cds-role-pro-700: @iris;
+		--cds-text-pro: @iris;
+
+		/* Warning */
+		--cds-role-warning-200: @gold;
+		--cds-role-warning-300: @gold;
+		--cds-role-warning-600: @gold;
+		--cds-role-warning-700: @gold;
+		--cds-role-warning-fill: @gold;
+		--cds-text-warning: @gold;
+	}
+
+	/* Text selection and placeholders */
+	::selection {
+		background-color: ~"color-mix(in srgb, var(--cds-fill-accent) 30%, transparent)";
+	}
+	input::placeholder,
+	textarea::placeholder {
+		color: var(--cds-text-placeholder) !important;
+	}
+
+	/*
+	 * Code blocks: Claude highlights with inline `style="color: rgb(...)"`
+	 * (One Dark palette), so remap those exact colors to Rosé Pine.
+	 * Colors are resolved through the tokens set above.
+	 */
+	pre.code-block__code {
+		background: var(--cds-surface-0) !important;
+
+		code span.token {
+			&[style="color: rgb(152, 195, 121);"] {
+				color: var(--rp-pine, #31748f) !important;
+			}
+			&[style="color: rgb(209, 154, 102);"] {
+				color: var(--rp-rose, #ebbcba) !important;
+			}
+			&[style="color: rgb(97, 175, 239);"] {
+				color: var(--rp-foam, #9ccfd8) !important;
+			}
+			&[style="color: rgb(224, 108, 117);"] {
+				color: var(--rp-love, #eb6f92) !important;
+			}
+			&[style="color: rgb(198, 120, 221);"] {
+				color: var(--rp-iris, #c4a7e7) !important;
 			}
 		}
+	}
 
-		--accent-brand: #hslify(@accent-color)[];
-		--accent-main-000: #hslify(@accent-color)[];
-		--accent-main-100: #hslify(@accent-color)[];
-		--accent-main-200: #hslify(@accent-color)[];
-		--accent-main-900: #hslify(@accent-color)[];
-		--accent-pro-000: #hslify(@accent-color)[];
-		--accent-pro-100: #hslify(@accent-color)[];
-		--accent-pro-200: #hslify(@accent-color)[];
-		--accent-pro-900: #hslify(@accent-color)[];
-		--accent-secondary-000: #hslify(@accent-color)[];
-		--accent-secondary-100: #hslify(@accent-color)[];
-		--accent-secondary-200: #hslify(@accent-color)[];
-		--accent-secondary-900: #hslify(@accent-color)[];
-		--bg-000: #hslify(@base)[];
-		--bg-100: #hslify(@surface)[];
-		--bg-200: #hslify(@surface)[];
-		--bg-300: #hslify(@overlay)[];
-		--bg-400: #hslify(@overlay)[];
-		--bg-500: #hslify(@overlay)[];
-		--border-000: #hslify(@base)[];
-		--border-100: #hslify(@base)[];
-		--border-200: #hslify(@base)[];
-		--border-300: #hslify(@overlay)[];
-		--border-400: #hslify(@overlay)[];
-		--border-500: #hslify(@overlay)[];
-		--danger-000: #hslify(@love)[];
-		--danger-100: #hslify(@love)[];
-		--danger-200: #hslify(@love)[];
-		--danger-900: #hslify(@rose)[];
-		--oncolor-000: #hslify(darken(@base, 5%))[];
-		--oncolor-100: #hslify(@base)[];
-		--oncolor-200: #hslify(@base)[];
-		--oncolor-300: #hslify(lighten(@base, 5%))[];
-		--text-000: #hslify(darken(@text, 5%))[];
-		--text-100: #hslify(@text)[];
-		--text-200: #hslify(@text)[];
-		--text-300: #hslify(@subtle)[];
-		--text-400: #hslify(@subtle)[];
-		--text-500: #hslify(@subtle)[];
-
-		/* Side bar */
-		nav.\!bg-bg-200 {
-			background: @overlay !important;
-		}
-
-		/* Code blocks */
-		pre.code-block__code {
-			background: @base !important;
-
-			code {
-				span {
-					color: @text !important;
-				}
-
-				/* Green */
-				span.token[style="color: rgb(152, 195, 121);"] {
-					color: @pine !important;
-				}
-
-				/* Yellow */
-				span.token[style="color: rgb(209, 154, 102);"] {
-					color: @rose !important;
-				}
-
-				/* Blue */
-				span.token[style="color: rgb(97, 175, 239);"] {
-					color: @foam !important;
-				}
-
-				/* Red */
-				span.token[style="color: rgb(224, 108, 117);"] {
-					color: @love !important;
-				}
-
-				/* Magenta */
-				span.token[style="color: rgb(198, 120, 221);"] {
-					color: @iris !important;
-				}
-			}
-		}
-
-		/* Inline code */
-		code.text-danger-000 {
-			color: @accent-color !important;
-		}
-
-		/* Tooltip */
-		div.bg-black\/80 {
-			background: @base !important;
-		}
-		div.text-white {
-			color: @text !important;
-		}
-
-		/* Logo */
-		svg path[fill="#D97757"] {
-			fill: @accent-color !important;
-		}
-
-		/* "New chat" plus icon */
-		svg.text-always-white {
-			color: @base !important;
-		}
-
-		/* "Subscribe to Pro" and "Create Team Account" buttons */
-		button.bg-accent-pro-100 > span.inline-block {
-			color: @base !important;
-		}
-
-		/* Pay monthly/annually buttons */
-		button.bg-accent-secondary-900 {
-			span.text-text-000 {
-				color: @base !important;
-			}
-			span.text-text-300 {
-				color: @surface !important;
-			}
-			div.bg-accent-secondary-000 {
-				background: darken(@accent-color, 15%) !important;
-			}
-		}
-
-		/* Delete conversation button */
-		div.\!text-danger-000.\[\&\[data-highlighted\]\]\:bg-danger-900[data-highlighted] {
-			background: fade(@love, 20%) !important;
-		}
-
-		/* Checkbox */
-		input[type="checkbox"] + div.bg-bg-000 {
-			background: @text !important;
-		}
-
-		/* "Add writing example" button */
-		button.\!text-accent-secondary-100.bg-accent-secondary-900 {
-			color: @base !important;
-			&:hover {
-				color: @text !important;
-			}
-		}
-
-		/* "Describe your style" list */
-		button.\!bg-accent-secondary-900.text-accent-secondary-000 {
-			color: @base !important;
-		}
-
-		/* "Be as descriptive as possible..." helper text */
-		div.bg-accent-secondary-900.text-text-200 {
-			color: @base !important;
-		}
-
-		/* "Preview with an example..." pills */
-		button.hover\:bg-accent-secondary-900.hover\:text-accent-secondary-000 {
-			color: @accent-color !important;
-			&:hover {
-				color: @base !important;
-			}
-		}
-
-		/* "Previewing with ..." dropdown button */
-		button.\!text-accent-secondary-100.hover\:\!bg-accent-secondary-900 {
-			color: @accent-color !important;
-			&:hover {
-				color: @base !important;
-			}
-		}
+	/* Logo */
+	svg path[fill="#D97757"] {
+		fill: var(--cds-clay) !important;
 	}
 }
 
@@ -226,7 +218,59 @@
 
 /* deno-fmt-ignore */
 @rose-pine: {
-  @main: { @base: #191724; @surface: #1f1d2e; @overlay: #26233a; @muted: #6e6a86; @subtle: #908caa; @text: #e0def4; @love: #eb6f92; @gold: #f6c177; @rose: #ebbcba; @pine: #31748f; @foam: #9ccfd8; @iris: #c4a7e7; @highlightLow: #21202e; @highlightMed: #403d52; @highlightHigh: #524f67; };
-  @moon: { @base: #232136; @surface: #2a273f; @overlay: #393552; @muted: #6e6a86; @subtle: #908caa; @text: #e0def4; @love: #eb6f92; @gold: #f6c177; @rose: #ea9a97; @pine: #3e8fb0; @foam: #9ccfd8; @iris: #c4a7e7; @highlightLow: #2a283e; @highlightMed: #44415a; @highlightHigh: #56526e; };
-  @dawn: { @base: #faf4ed; @surface: #fffaf3; @overlay: #f2e9e1; @muted: #9893a5; @subtle: #797593; @text: #464261; @love: #b4637a; @gold: #ea9d34; @rose: #d7827e; @pine: #286983; @foam: #56949f; @iris: #907aa9; @highlightLow: #f4ede8; @highlightMed: #dfdad9; @highlightHigh: #cecacd; };
+	@main: {
+		@base: #191724;
+		@surface: #1f1d2e;
+		@overlay: #26233a;
+		@muted: #6e6a86;
+		@subtle: #908caa;
+		@text: #e0def4;
+		@love: #eb6f92;
+		@gold: #f6c177;
+		@rose: #ebbcba;
+		@pine: #31748f;
+		@foam: #9ccfd8;
+		@iris: #c4a7e7;
+		@highlightLow: #21202e;
+		@highlightMed: #403d52;
+		@highlightHigh: #524f67;
+	}
+	;
+
+	@moon: {
+		@base: #232136;
+		@surface: #2a273f;
+		@overlay: #393552;
+		@muted: #6e6a86;
+		@subtle: #908caa;
+		@text: #e0def4;
+		@love: #eb6f92;
+		@gold: #f6c177;
+		@rose: #ea9a97;
+		@pine: #3e8fb0;
+		@foam: #9ccfd8;
+		@iris: #c4a7e7;
+		@highlightLow: #2a283e;
+		@highlightMed: #44415a;
+		@highlightHigh: #56526e;
+	}
+	;
+	@dawn: {
+		@base: #faf4ed;
+		@surface: #fffaf3;
+		@overlay: #f2e9e1;
+		@muted: #9893a5;
+		@subtle: #797593;
+		@text: #464261;
+		@love: #b4637a;
+		@gold: #ea9d34;
+		@rose: #d7827e;
+		@pine: #286983;
+		@foam: #56949f;
+		@iris: #907aa9;
+		@highlightLow: #f4ede8;
+		@highlightMed: #dfdad9;
+		@highlightHigh: #cecacd;
+	}
+	;
 }
